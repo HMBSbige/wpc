@@ -1,14 +1,11 @@
-//! Setters write the disabled side first because on Windows the last write decides the active mode,
-//! and read it first because macOS and Linux would otherwise overwrite its address with empty values.
-
-use anyhow::{Context, Error, Result};
-use std::str::FromStr;
+use anyhow::{Context, Error, Result, ensure};
+use std::{num::NonZeroU16, str::FromStr};
 use sysproxy::{Autoproxy, Sysproxy};
 
 #[derive(Clone)]
 pub struct Server {
     host: String,
-    port: u16,
+    port: NonZeroU16,
 }
 
 impl FromStr for Server {
@@ -16,6 +13,7 @@ impl FromStr for Server {
 
     fn from_str(s: &str) -> Result<Self> {
         let (host, port) = s.rsplit_once(':').context("expected host:port")?;
+        ensure!(!host.trim().is_empty(), "expected a proxy host");
         let port = port.parse().with_context(|| format!("invalid port `{port}`"))?;
         Ok(Self { host: host.into(), port })
     }
@@ -52,6 +50,12 @@ pub fn set_pac(url: String) -> Result<()> {
 pub fn set_global(Server { host, port }: Server, bypass: String) -> Result<()> {
     let auto = Autoproxy::get_auto_proxy()?;
     Autoproxy { enable: false, ..auto }.set_auto_proxy()?;
-    Sysproxy { host, bypass, port, enable: true }.set_system_proxy()?;
+    Sysproxy {
+        host,
+        bypass,
+        port: port.get(),
+        enable: true,
+    }
+    .set_system_proxy()?;
     Ok(())
 }
