@@ -7,7 +7,7 @@ description = "System Proxy Control Tool"
 repository = "https://github.com/HMBSbige/wpc"
 
 [dependencies]
-sysproxy = { git = "https://github.com/clash-verge-rev/sysproxy-rs", branch = "main" }
+sysproxy = { git = "https://github.com/clash-verge-rev/sysproxy-rs", default-features = false }
 clap = { version = "4", features = ["derive"] }
 anyhow = "1"
 
